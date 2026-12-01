@@ -99,7 +99,10 @@ fun DeviceScreen(deviceId: String, onBack: () -> Unit, onOpenWled: (String) -> U
 
     val s = device.settings
     val info = Effects.info(s.effectId)
-    val values = remember(info.id) { ParamValues(info.params) }.also { it.values = s.config(info.id) }
+    // A new holder whenever the saved values change: Compose's strong skipping compares by
+    // instance, so mutating one holder in place left controls showing stale values.
+    val config = s.config(info.id)
+    val values = remember(info.id, config) { ParamValues(info.params, config) }
 
     var confirmDelete by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
