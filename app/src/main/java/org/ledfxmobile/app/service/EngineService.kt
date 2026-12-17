@@ -21,6 +21,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import org.ledfxmobile.app.R
 import org.ledfxmobile.app.engine.LightEngine
+import org.ledfxmobile.app.overlay.OverlayController
 import org.ledfxmobile.app.ui.MainActivity
 
 /** Keeps the light engine alive in the background (screen off, other apps open). */
@@ -60,6 +61,7 @@ class EngineService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var withProjection = false
+    private var overlay: OverlayController? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -69,11 +71,14 @@ class EngineService : Service() {
             CHANNEL_ID, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW
         )
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        overlay = OverlayController(this).also { it.start() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                overlay?.release()
+                overlay = null
                 LightEngine.stop()
                 LightEngine.releaseProjection()
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -95,6 +100,8 @@ class EngineService : Service() {
 
     /** Swiping the app away from Recents stops the lights instead of leaving them running unseen. */
     override fun onTaskRemoved(rootIntent: Intent?) {
+        overlay?.release()
+        overlay = null
         LightEngine.stop()
         LightEngine.releaseProjection()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -103,6 +110,8 @@ class EngineService : Service() {
     }
 
     override fun onDestroy() {
+        overlay?.release()
+        overlay = null
         LightEngine.stop()
         releaseLocks()
         super.onDestroy()

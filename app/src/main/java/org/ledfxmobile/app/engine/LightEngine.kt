@@ -81,6 +81,10 @@ object LightEngine {
     @Volatile var projection: MediaProjection? = null
         private set
 
+    /** True while Android's "screen sharing" (phone-audio capture) is active. */
+    private val _sharing = MutableStateFlow(false)
+    val sharing: StateFlow<Boolean> = _sharing
+
     private var thread: Thread? = null
     @Volatile private var loopRunning = false
 
@@ -142,9 +146,10 @@ object LightEngine {
     fun onProjectionGranted(p: MediaProjection) {
         projection?.stop()
         projection = p
+        _sharing.value = true
         p.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() {
-                if (projection === p) projection = null
+                if (projection === p) { projection = null; _sharing.value = false }
                 if (_audioSource.value == AudioSourceType.PHONE_AUDIO && loopRunning) restartCapture()
             }
         }, main)
@@ -154,6 +159,7 @@ object LightEngine {
     fun releaseProjection() {
         projection?.stop()
         projection = null
+        _sharing.value = false
     }
 
     private fun restartCapture() {
@@ -175,6 +181,12 @@ object LightEngine {
 
     fun updateSettings(id: String, change: (EffectSettings) -> EffectSettings) =
         updateDevice(id) { it.copy(settings = change(it.settings)) }
+
+    /** Applies [change] to several devices at once with a single save. */
+    fun updateSettingsFor(ids: Collection<String>, change: (EffectSettings) -> EffectSettings) {
+        _devices.update { list -> list.map { if (it.id in ids) it.copy(settings = change(it.settings)) else it } }
+        save()
+    }
 
     fun removeDevice(id: String) {
         _devices.update { list -> list.filterNot { it.id == id } }

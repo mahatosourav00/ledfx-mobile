@@ -35,6 +35,10 @@ presets to the phone, so you don't need a PC running in the background.
   page, so you can change WLED settings.
 - **Brightness:** a master slider for all lights, and a slider on each device.
 - **Virtual strips** preview any effect on the phone screen without LED hardware.
+- **Floating controls (optional):** a small bubble over other apps such as YouTube, so you can change
+  effects, presets and brightness without leaving the video. Turn it on in the Audio tab; it tucks
+  itself into an edge arrow when idle.
+- **Updates:** the app checks GitHub Releases for a newer version and can download and install it.
 - **Background mode:** runs as a foreground service with the screen off, with a Stop button in
   the notification.
 

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.ledfxmobile.app.engine.LightEngine
+import org.ledfxmobile.app.overlay.AppVisibility
 import org.ledfxmobile.app.service.CaptureConsentActivity
 import org.ledfxmobile.app.service.EngineService
 import org.ledfxmobile.app.update.Updater
@@ -70,6 +71,16 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (savedInstanceState == null) startWithPermissions()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppVisibility.set(true)
+    }
+
+    override fun onStop() {
+        AppVisibility.set(false)
+        super.onStop()
     }
 
     private fun startWithPermissions() {

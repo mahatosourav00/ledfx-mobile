@@ -307,4 +307,16 @@ object Effects {
     private val byId = all.associateBy { it.id }
     fun info(id: String): EffectInfo = byId[id] ?: all[0]
     fun exists(id: String) = byId.containsKey(id)
+
+    /** The effect [delta] places after [currentId] in the catalogue, wrapping around. */
+    fun step(currentId: String, delta: Int): String {
+        val i = all.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
+        return all[Math.floorMod(i + delta, all.size)].id
+    }
+
+    /** A random effect other than [currentId]. */
+    fun random(currentId: String, rnd: java.util.Random = java.util.Random()): String {
+        val others = all.filter { it.id != currentId }
+        return others[rnd.nextInt(others.size)].id
+    }
 }

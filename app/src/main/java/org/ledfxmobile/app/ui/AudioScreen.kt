@@ -29,9 +29,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import org.ledfxmobile.app.overlay.FloatingControls
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -144,6 +153,8 @@ fun AudioScreen(padding: PaddingValues, onRequestPhoneAudio: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        FloatingControlsSetting()
     }
 }
 
@@ -179,5 +190,42 @@ private fun Spectrum(bands: FloatArray, modifier: Modifier) {
                 cornerRadius = CornerRadius(barW / 2, barW / 2),
             )
         }
+    }
+}
+
+/** Switch for the floating control bubble that appears over other apps (YouTube, …). */
+@Composable
+private fun FloatingControlsSetting() {
+    val context = LocalContext.current
+    val enabled by FloatingControls.enabled.collectAsStateWithLifecycle()
+    var canDraw by remember { mutableStateOf(FloatingControls.canDraw(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { canDraw = FloatingControls.canDraw(context) }
+
+    SectionTitle("Floating controls")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Show controls over other apps")
+            Text(
+                "A small bubble to change effects and brightness while music plays in another app, " +
+                    "without leaving it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = {
+                FloatingControls.setEnabled(it)
+                if (it && !canDraw) FloatingControls.openPermissionSettings(context)
+            },
+        )
+    }
+    if (enabled && !canDraw) {
+        Text(
+            "Android needs your permission to show it. Allow \"Display over other apps\" for LedFx Mobile.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        TextButton(onClick = { FloatingControls.openPermissionSettings(context) }) { Text("Open settings") }
     }
 }

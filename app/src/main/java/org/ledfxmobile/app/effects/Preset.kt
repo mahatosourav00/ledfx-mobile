@@ -19,6 +19,10 @@ class Preset(
 ) {
     val builtIn get() = id.startsWith("ledfx:")
 
+    /** True when [s] is exactly this preset's look (same effect, settings and gradient). */
+    fun isActive(s: EffectSettings): Boolean =
+        s.effectId == effectId && s.config() == values && (gradient == null || s.customGradient == gradient)
+
     /** Applies this preset: switches to its effect and replaces that effect's settings. */
     fun applyTo(s: EffectSettings): EffectSettings = s.copy(
         effectId = effectId,
