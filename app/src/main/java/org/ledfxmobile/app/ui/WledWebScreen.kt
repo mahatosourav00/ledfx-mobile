@@ -3,7 +3,11 @@ package org.ledfxmobile.app.ui
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.WebResourceError
+import android.util.Log
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -12,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -86,7 +91,7 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.PauseCircle, null, tint = MaterialTheme.colorScheme.secondary)
@@ -112,8 +117,31 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
                             settings.domStorageEnabled = true
                             settings.loadWithOverviewMode = true
                             settings.useWideViewPort = true
+                            // WLED's settings pages use a fixed-width viewport (width=500) and tables;
+                            // Android's text autosizing / narrow-column reflow and the system font scale
+                            // distort that layout, so render them exactly as authored and allow pinch-zoom.
+                            settings.layoutAlgorithm = WebSettings.LayoutAlgorithm.NORMAL
+                            settings.textZoom = 100
+                            settings.setSupportZoom(true)
+                            settings.builtInZoomControls = true
+                            settings.displayZoomControls = false
                             setBackgroundColor(0xFF111111.toInt())
+                            // The app is dark-themed; stop the system from "force-darkening" WLED's own
+                            // (already dark) pages, which can hide text/buttons on the settings pages.
+                            @Suppress("DEPRECATION")
+                            if (android.os.Build.VERSION.SDK_INT in 29..32) settings.forceDark = WebSettings.FORCE_DARK_OFF
+                            if (android.os.Build.VERSION.SDK_INT >= 33) settings.isAlgorithmicDarkeningAllowed = false
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                            webChromeClient = object : WebChromeClient() {
+                                override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                                    Log.d("WledWeb", "${m.messageLevel()} ${m.sourceId()}:${m.lineNumber()} ${m.message()}")
+                                    return true
+                                }
+                            }
                             webViewClient = object : WebViewClient() {
+                                override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, resp: android.webkit.WebResourceResponse?) {
+                                    Log.d("WledWeb", "HTTP ${resp?.statusCode} ${request?.url}")
+                                }
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) { loading = true }
                                 override fun onPageFinished(view: WebView?, url: String?) { loading = false }
                                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, err: WebResourceError?) {

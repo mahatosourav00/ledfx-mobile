@@ -66,6 +66,18 @@ You need Android Studio, or JDK 17+ and the Android SDK (platform 35).
 ./gradlew testDebugUnitTest    # engine and effect tests
 ```
 
+### Debugging on a phone
+
+Enable Developer options and USB debugging on the phone, connect it, then:
+
+```bash
+adb devices                      # the phone should be listed as "device"
+./gradlew installDebug           # build and install the debug APK
+adb logcat -s WledWeb            # WLED webview console messages and HTTP errors
+```
+
+`local.properties` (git-ignored) must point `sdk.dir` at your Android SDK; Android Studio creates it on first open.
+
 Release builds are signed when a `keystore.properties` file exists in the project root
 (it's ignored by git):
 ```properties
