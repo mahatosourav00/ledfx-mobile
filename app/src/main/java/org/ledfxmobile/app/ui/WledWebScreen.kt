@@ -47,6 +47,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.ledfxmobile.app.engine.LightEngine
 
 /**
+ * In this WebView the viewport height used by `vh`/`vmin` units and media queries is 0 (innerHeight is
+ * correct), so WLED's settings menu (buttons sized `9vh`, font `6vmin`) collapses to invisible. When that
+ * is detected, rewrite those units in the page's <style> blocks into pixels from the real window size.
+ */
+private const val FIX_VIEWPORT_UNITS_JS = """
+(function(){
+  if (window.matchMedia('(min-height:1px)').matches) return;
+  var h = window.innerHeight, w = window.innerWidth, m = Math.min(w, h), M = Math.max(w, h);
+  var unit = {vh: h/100, dvh: h/100, svh: h/100, lvh: h/100, vw: w/100, vmin: m/100, vmax: M/100};
+  var re = /(-?[0-9.]+)(dvh|svh|lvh|vh|vw|vmin|vmax)\b/g;
+  Array.prototype.forEach.call(document.querySelectorAll('style'), function(s){
+    var t = s.textContent.replace(re, function(_, n, u){ return (parseFloat(n) * unit[u]).toFixed(2) + 'px'; });
+    if (t !== s.textContent) s.textContent = t;
+  });
+})();
+"""
+
+/**
  * WLED's own web interface, inside the app. While it's open, streaming to this device is paused
  * so WLED shows its normal state instead of "Live" (can be toggled).
  */
@@ -143,7 +161,10 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
                                     Log.d("WledWeb", "HTTP ${resp?.statusCode} ${request?.url}")
                                 }
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) { loading = true }
-                                override fun onPageFinished(view: WebView?, url: String?) { loading = false }
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    loading = false
+                                    view?.evaluateJavascript(FIX_VIEWPORT_UNITS_JS, null)
+                                }
                                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, err: WebResourceError?) {
                                     if (request?.isForMainFrame == true) {
                                         loading = false

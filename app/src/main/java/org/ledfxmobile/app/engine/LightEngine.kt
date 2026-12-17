@@ -346,7 +346,7 @@ object LightEngine {
     private fun load() {
         val json = prefs.getString("devices", null)
         val list = if (json == null) {
-            listOf(DeviceConfig(name = "Phone preview", kind = DeviceKind.VIRTUAL, ledCount = 90))
+            emptyList()   // no on-screen "phone preview" strip by default; users can still add a virtual strip
         } else {
             runCatching {
                 val arr = JSONArray(json)

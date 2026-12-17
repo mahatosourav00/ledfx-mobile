@@ -16,11 +16,13 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -29,6 +31,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.ledfxmobile.app.engine.LightEngine
 import org.ledfxmobile.app.service.CaptureConsentActivity
 import org.ledfxmobile.app.service.EngineService
+import org.ledfxmobile.app.update.Updater
 
 class MainActivity : ComponentActivity() {
 
@@ -83,6 +88,9 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
     var openDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var openWledId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
+    var showUpdate by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { Updater.checkIfDue(context) }
     val running by LightEngine.running.collectAsStateWithLifecycle()
 
     val wledId = openWledId
@@ -102,6 +110,7 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
             TopAppBar(
                 title = { Text("LedFx Mobile", fontWeight = FontWeight.Bold) },
                 actions = {
+                    IconButton(onClick = { showUpdate = true }) { Icon(Icons.Rounded.SystemUpdate, "Software update") }
                     FilledTonalButton(
                         onClick = if (running) onStop else onStart,
                         modifier = Modifier.padding(end = 8.dp),
@@ -147,10 +156,12 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
                 onStart = onStart,
                 onOpen = { openDeviceId = it },
                 onOpenWled = { openWledId = it },
+                onOpenUpdate = { showUpdate = true },
             )
             else -> AudioScreen(padding = padding, onRequestPhoneAudio = onRequestPhoneAudio)
         }
     }
 
     if (showAdd) AddDeviceSheet(onDismiss = { showAdd = false })
+    if (showUpdate) UpdateDialog(onDismiss = { showUpdate = false })
 }
