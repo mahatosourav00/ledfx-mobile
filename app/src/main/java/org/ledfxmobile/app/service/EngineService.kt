@@ -93,6 +93,15 @@ class EngineService : Service() {
         return START_STICKY
     }
 
+    /** Swiping the app away from Recents stops the lights instead of leaving them running unseen. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        LightEngine.stop()
+        LightEngine.releaseProjection()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         LightEngine.stop()
         releaseLocks()
