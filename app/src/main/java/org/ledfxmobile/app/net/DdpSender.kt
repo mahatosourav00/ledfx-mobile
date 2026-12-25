@@ -1,5 +1,6 @@
 package org.ledfxmobile.app.net
 
+import android.net.Network
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -7,15 +8,23 @@ import java.net.InetAddress
 /**
  * Sends RGB frames with the DDP protocol (UDP port 4048). WLED switches into real-time mode
  * as soon as it receives DDP and returns to its own effects a few seconds after it stops.
+ * With a [network], packets go out through that one instead of the phone's default.
  */
-class DdpSender {
+class DdpSender(network: Network? = null) {
     companion object {
         const val PORT = 4048
         private const val HEADER = 10
         private const val MAX_PIXELS_PER_PACKET = 480 // 1440 bytes of RGB, fits one Wi-Fi frame
     }
 
-    private val socket = DatagramSocket()
+    private val socket = DatagramSocket().also { s ->
+        try {
+            network?.bindSocket(s)
+        } catch (e: Exception) {
+            s.close()
+            throw e
+        }
+    }
     private var sequence = 1
     private val packet = ByteArray(HEADER + MAX_PIXELS_PER_PACKET * 3)
 

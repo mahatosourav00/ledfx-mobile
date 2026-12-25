@@ -39,6 +39,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -66,6 +68,7 @@ import org.ledfxmobile.app.engine.LightEngine
 import org.ledfxmobile.app.model.DeviceConfig
 import org.ledfxmobile.app.model.DeviceKind
 import org.ledfxmobile.app.net.WledApi
+import org.ledfxmobile.app.net.WledDirect
 import org.ledfxmobile.app.net.WledDiscovery
 
 @Composable
@@ -80,6 +83,7 @@ fun DevicesScreen(
     val devices by LightEngine.devices.collectAsStateWithLifecycle()
     val previews by LightEngine.previews.collectAsStateWithLifecycle()
     val master by LightEngine.masterBrightness.collectAsStateWithLifecycle()
+    val link by WledDirect.link.collectAsStateWithLifecycle()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -130,6 +134,7 @@ fun DevicesScreen(
             DeviceCard(
                 device = device,
                 pixels = previews[device.id],
+                link = link,
                 onClick = { onOpen(device.id) },
                 onToggle = { on -> LightEngine.updateDevice(device.id) { it.copy(enabled = on) } },
                 onOpenWled = { onOpenWled(device.id) },
@@ -163,6 +168,7 @@ private fun MasterBrightnessCard(value: Float) {
 private fun DeviceCard(
     device: DeviceConfig,
     pixels: IntArray?,
+    link: WledDirect.Link,
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onOpenWled: () -> Unit,
@@ -185,8 +191,11 @@ private fun DeviceCard(
                 Column(Modifier.weight(1f)) {
                     Text(device.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (device.kind == DeviceKind.WLED) "WLED · ${device.host} · ${device.ledCount} LEDs"
-                        else "On-screen preview · ${device.ledCount} LEDs",
+                        when {
+                            device.isDirect -> "WLED · direct · ${device.apSsid} · ${device.ledCount} LEDs"
+                            device.kind == DeviceKind.WLED -> "WLED · ${device.host} · ${device.ledCount} LEDs"
+                            else -> "On-screen preview · ${device.ledCount} LEDs"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -196,6 +205,7 @@ private fun DeviceCard(
                 }
                 Switch(checked = device.enabled, onCheckedChange = onToggle)
             }
+            if (device.isDirect) DirectLinkStatus(device, link)
             Spacer(Modifier.height(14.dp))
             LedStrip(pixels = if (device.enabled) pixels else null, ledCount = device.ledCount)
             var bright by remember(device.settings.brightness) { mutableFloatStateOf(device.settings.brightness) }
@@ -239,6 +249,7 @@ fun AddDeviceSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(true)) {
         Column(
             Modifier
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
@@ -272,6 +283,9 @@ fun AddDeviceSheet(onDismiss: () -> Unit) {
                     },
                 )
             }
+
+            HorizontalDivider(Modifier.padding(vertical = 16.dp))
+            AddDirectSection(onAdded = onDismiss)
 
             HorizontalDivider(Modifier.padding(vertical = 16.dp))
             Text("Add by IP address", style = MaterialTheme.typography.titleSmall)

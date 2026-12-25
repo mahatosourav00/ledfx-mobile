@@ -2,6 +2,7 @@ package org.ledfxmobile.app.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.net.Network
 import android.webkit.WebResourceError
 import android.util.Log
 import android.webkit.ConsoleMessage
@@ -36,6 +37,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.ledfxmobile.app.engine.LightEngine
+import org.ledfxmobile.app.net.WledDirect
 
 /**
  * In this WebView the viewport height used by `vh`/`vmin` units and media queries is 0 (innerHeight is
@@ -85,6 +88,24 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
         LightEngine.setPaused(deviceId, true)
         onDispose { LightEngine.setPaused(deviceId, false) }
     }
+    // A light on its own Wi-Fi: route the app through that link before the page starts loading.
+    val link by WledDirect.link.collectAsStateWithLifecycle()
+    val directNetwork = if (device.isDirect && link.ssid == device.apSsid) link.network else null
+    var routed by remember { mutableStateOf<Network?>(null) }
+    DisposableEffect(directNetwork) {
+        if (directNetwork != null && WledDirect.routeApp(directNetwork)) {
+            error = null
+            routed = directNetwork
+        }
+        onDispose {
+            if (directNetwork != null) WledDirect.routeApp(null)
+            routed = null
+        }
+    }
+    DisposableEffect(deviceId) {
+        WledDirect.ensure(device)
+        onDispose { }
+    }
     BackHandler {
         val w = webView
         if (w != null && w.canGoBack()) w.goBack() else onBack()
@@ -96,7 +117,7 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
                 title = {
                     Column {
                         Text(device.name)
-                        Text("WLED · ${device.host}", style = MaterialTheme.typography.labelSmall)
+                        Text(if (device.isDirect) "WLED · direct · ${device.apSsid}" else "WLED · ${device.host}", style = MaterialTheme.typography.labelSmall)
                     }
                 },
                 navigationIcon = {
@@ -125,9 +146,13 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
                     )
                 }
             }
+            if (device.isDirect && routed == null) {
+                DirectLinkStatus(device, link, Modifier.padding(16.dp))
+                return@Column
+            }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             Box(Modifier.fillMaxSize()) {
-                AndroidView(
+                key(routed) { AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         WebView(ctx).apply {
@@ -168,7 +193,8 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
                                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, err: WebResourceError?) {
                                     if (request?.isForMainFrame == true) {
                                         loading = false
-                                        error = "Couldn't reach ${device.host}. Is the controller on and on this Wi-Fi?"
+                                        error = "Couldn't reach ${device.host}. Is the controller on" +
+                                            if (device.isDirect) "?" else " and on this Wi-Fi?"
                                     }
                                 }
                             }
@@ -177,7 +203,7 @@ fun WledWebScreen(deviceId: String, onBack: () -> Unit) {
                         }
                     },
                     onRelease = { it.destroy() },
-                )
+                ) }
                 error?.let {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(24.dp)) {

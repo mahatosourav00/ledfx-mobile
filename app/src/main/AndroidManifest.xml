@@ -6,6 +6,12 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Joining a light's own Wi-Fi for this app only -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- "Find nearby Wi-Fi" when adding a light; Android ties Wi-Fi names to location -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <!-- Microphone, and capture of music playing on the phone -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

@@ -21,6 +21,8 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import org.ledfxmobile.app.R
 import org.ledfxmobile.app.engine.LightEngine
+import org.ledfxmobile.app.net.WledDirect
+import org.ledfxmobile.app.overlay.AppVisibility
 import org.ledfxmobile.app.overlay.OverlayController
 import org.ledfxmobile.app.ui.MainActivity
 
@@ -77,25 +79,26 @@ class EngineService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
-                LightEngine.startOnOpen = false
                 overlay?.release()
                 overlay = null
                 LightEngine.stop()
                 LightEngine.releaseProjection()
+                // Keep the link while the app is open, as its WLED page may still be using it.
+                if (!AppVisibility.visible.value) WledDirect.disconnect()
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_CONSENT -> {
-                LightEngine.startOnOpen = true
                 handleConsent(intent)
                 LightEngine.start()
+                WledDirect.ensureAny(LightEngine.devices.value)
             }
             else -> {
-                LightEngine.startOnOpen = true
                 goForeground()
                 acquireLocks()
                 LightEngine.start()
+                WledDirect.ensureAny(LightEngine.devices.value)
             }
         }
         return START_STICKY
@@ -107,6 +110,7 @@ class EngineService : Service() {
         overlay = null
         LightEngine.stop()
         LightEngine.releaseProjection()
+        WledDirect.disconnect()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
         super.onTaskRemoved(rootIntent)

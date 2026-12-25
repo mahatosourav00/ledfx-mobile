@@ -60,10 +60,16 @@ data class DeviceConfig(
     val ledCount: Int,
     val enabled: Boolean = true,
     val settings: EffectSettings = EffectSettings(),
+    /** Set when the light is reached through its own Wi-Fi instead of a shared network. */
+    val apSsid: String = "",
+    val apPassword: String = "",
 ) {
+    val isDirect: Boolean get() = kind == DeviceKind.WLED && apSsid.isNotEmpty()
+
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("kind", kind.name).put("host", host)
         .put("leds", ledCount).put("enabled", enabled).put("settings", settings.toJson())
+        .put("apSsid", apSsid).put("apPassword", apPassword)
 
     companion object {
         fun fromJson(o: JSONObject) = DeviceConfig(
@@ -74,6 +80,8 @@ data class DeviceConfig(
             ledCount = o.optInt("leds", 60).coerceIn(1, 4096),
             enabled = o.optBoolean("enabled", true),
             settings = o.optJSONObject("settings")?.let { EffectSettings.fromJson(it) } ?: EffectSettings(),
+            apSsid = o.optString("apSsid", ""),
+            apPassword = o.optString("apPassword", ""),
         )
     }
 }

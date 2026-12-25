@@ -1,6 +1,7 @@
 package org.ledfxmobile.app.net
 
 import android.content.Context
+import android.net.Network
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
@@ -18,9 +19,10 @@ data class WledInfo(val host: String, val name: String, val ledCount: Int)
 
 object WledApi {
     /** Reads name and LED count from WLED's JSON API. Returns null if it isn't a WLED device. */
-    suspend fun fetchInfo(host: String): WledInfo? = withContext(Dispatchers.IO) {
+    suspend fun fetchInfo(host: String, network: Network? = null): WledInfo? = withContext(Dispatchers.IO) {
         try {
-            val conn = URL("http://$host/json/info").openConnection() as HttpURLConnection
+            val url = URL("http://$host/json/info")
+            val conn = (network?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
             conn.connectTimeout = 2500
             conn.readTimeout = 2500
             try {

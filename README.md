@@ -31,6 +31,8 @@ presets to the phone, so you don't need a PC running in the background.
   tracker for beat-synced effects, and pitch detection.
 - **WLED:** found automatically on your Wi‑Fi (mDNS), or added by IP address. Pixels are sent over
   DDP, and long strips are split across packets.
+- **No router needed:** the app can join a light's own Wi‑Fi (`WLED-AP`) by itself, so other apps
+  keep using mobile data. Works with standard WLED on ESP8266 and ESP32, one light at a time.
 - **The WLED web page opens inside the app.** Streaming to that device pauses while you're on the
   page, so you can change WLED settings.
 - **Brightness:** a master slider for all lights, and a slider on each device.
@@ -51,9 +53,11 @@ presets to the phone, so you don't need a PC running in the background.
 ## Quick start
 
 1. Open the app and tap **Start**, then allow the **microphone** and **notification** permissions.
-   The engine is off the first time; later launches follow your last Start or Stop.
+   The engine is off when you open the app; it runs only after you tap **Start**.
 2. On the **Lights** tab, add a device to get started.
 3. Tap **Add device** to find WLED controllers on the same Wi‑Fi, or enter an IP address.
+   No router? Use **Connect directly** in the same place and approve Android's connection prompt.
+   **Find nearby Wi-Fi** lists the names in range if you don't remember the light's (needs Location).
 4. Tap a device to pick an **effect**, try its **presets**, choose **colours**, and adjust its
    **settings**.
 5. On the **Audio** tab, choose **Microphone** or **Phone audio**. Phone audio reacts to music

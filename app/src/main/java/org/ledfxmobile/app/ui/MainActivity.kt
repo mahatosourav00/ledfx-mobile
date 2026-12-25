@@ -70,8 +70,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-        // Off on first launch; afterwards follows the user's last Start/Stop.
-        if (savedInstanceState == null && LightEngine.startOnOpen) startWithPermissions()
     }
 
     override fun onStart() {

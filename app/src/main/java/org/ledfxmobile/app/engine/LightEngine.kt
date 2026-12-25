@@ -3,6 +3,7 @@ package org.ledfxmobile.app.engine
 import android.content.Context
 import android.content.SharedPreferences
 import android.media.projection.MediaProjection
+import android.net.Network
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -28,6 +29,7 @@ import org.ledfxmobile.app.model.DeviceConfig
 import org.ledfxmobile.app.model.DeviceKind
 import org.ledfxmobile.app.model.EffectSettings
 import org.ledfxmobile.app.net.DdpSender
+import org.ledfxmobile.app.net.WledDirect
 import java.net.InetAddress
 import java.util.UUID
 import kotlin.math.abs
@@ -96,14 +98,6 @@ object LightEngine {
     }
 
     // ---------------------------------------------------------------- lifecycle
-
-    /**
-     * Whether opening the app should start the engine: false until the user first taps Start,
-     * false again after they tap Stop.
-     */
-    var startOnOpen: Boolean
-        get() = prefs.getBoolean("startOnOpen", false)
-        set(value) { prefs.edit().putBoolean("startOnOpen", value).apply() }
 
     @Synchronized
     fun start() {
@@ -199,6 +193,7 @@ object LightEngine {
     fun removeDevice(id: String) {
         _devices.update { list -> list.filterNot { it.id == id } }
         save()
+        WledDirect.releaseIfUnused(_devices.value)
     }
 
     // ---------------------------------------------------------------- presets
@@ -232,9 +227,34 @@ object LightEngine {
         var nextResolveNanos = 0L
     }
 
+    /** Sends to a light on its own Wi-Fi, following that link as it drops and comes back. */
+    private class DirectOutput {
+        private var network: Network? = null
+        private var sender: DdpSender? = null
+
+        fun senderFor(dev: DeviceConfig): DdpSender? {
+            // Another direct light may own the link, so leave its sender alone.
+            val current = WledDirect.networkFor(dev) ?: return null
+            if (current != network) {
+                close()
+                network = current
+                // Fails if the link drops right now; the next link brings a new network.
+                sender = runCatching { DdpSender(current) }.getOrNull()
+            }
+            return sender
+        }
+
+        fun close() {
+            sender?.close()
+            sender = null
+            network = null
+        }
+    }
+
     private fun loop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
         val sender = DdpSender()
+        val direct = DirectOutput()
         val runtimes = HashMap<String, Runtime>()
         val ctx = RenderContext()
         val frameNanos = 1_000_000_000L / FPS
@@ -264,7 +284,10 @@ object LightEngine {
                 for (dev in devices) {
                     val rt = runtimes.getOrPut(dev.id) { Runtime() }
                     renderDevice(dev, rt, ctx, master)
-                    if (dev.enabled && dev.kind == DeviceKind.WLED && dev.id !in paused) sendDevice(dev, rt, sender, now)
+                    if (dev.enabled && dev.kind == DeviceKind.WLED && dev.id !in paused) {
+                        val out = if (dev.isDirect) direct.senderFor(dev) else sender
+                        if (out != null) sendDevice(dev, rt, out, now)
+                    }
                     previews?.put(dev.id, rt.out.copyOf())
                 }
                 if (runtimes.size > devices.size) {
@@ -283,6 +306,7 @@ object LightEngine {
             Log.e(TAG, "Render loop crashed", e)
         } finally {
             sender.close()
+            direct.close()
         }
     }
 

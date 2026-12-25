@@ -14,8 +14,8 @@ android {
         applicationId = "org.ledfxmobile.app"
         minSdk = 29          // Android 10: needed to capture music played on the phone
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.4.1"
+        versionCode = 9
+        versionName = "0.4.2"
     }
 
     // Release signing reads keystore.properties (not committed):

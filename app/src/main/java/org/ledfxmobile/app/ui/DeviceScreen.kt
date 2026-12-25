@@ -83,6 +83,7 @@ import org.ledfxmobile.app.effects.Preset
 import org.ledfxmobile.app.engine.LightEngine
 import org.ledfxmobile.app.model.DeviceKind
 import org.ledfxmobile.app.net.WledApi
+import org.ledfxmobile.app.net.WledDirect
 import kotlin.math.roundToInt
 
 private val LAYOUT_KEYS = setOf("blur", "mirror", "flip")
@@ -281,7 +282,7 @@ fun DeviceScreen(deviceId: String, onBack: () -> Unit, onOpenWled: (String) -> U
                     Spacer(Modifier.width(8.dp))
                     OutlinedButton(onClick = {
                         scope.launch {
-                            WledApi.fetchInfo(device.host)?.let { info ->
+                            WledApi.fetchInfo(device.host, WledDirect.networkFor(device))?.let { info ->
                                 LightEngine.updateDevice(deviceId) { it.copy(name = info.name, ledCount = info.ledCount) }
                             }
                         }
@@ -293,7 +294,8 @@ fun DeviceScreen(deviceId: String, onBack: () -> Unit, onOpenWled: (String) -> U
             }
             if (device.kind == DeviceKind.WLED) {
                 Text(
-                    "Address: ${device.host} · streamed with DDP at 60 fps",
+                    (if (device.isDirect) "Connected directly to ${device.apSsid}" else "Address: ${device.host}") +
+                        " · streamed with DDP at 60 fps",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
