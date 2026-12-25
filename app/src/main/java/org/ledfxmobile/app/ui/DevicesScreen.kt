@@ -79,6 +79,7 @@ fun DevicesScreen(
     onOpen: (String) -> Unit,
     onOpenWled: (String) -> Unit,
     onOpenUpdate: () -> Unit = {},
+    onChangeSource: () -> Unit = {},
 ) {
     val devices by LightEngine.devices.collectAsStateWithLifecycle()
     val previews by LightEngine.previews.collectAsStateWithLifecycle()
@@ -95,6 +96,7 @@ fun DevicesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "update") { UpdateBanner(onOpen = onOpenUpdate) }
+        if (running) item(key = "listening") { ListeningStatus(onChange = onChangeSource) }
         if (!running) {
             item {
                 Card(

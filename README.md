@@ -50,9 +50,37 @@ presets to the phone, so you don't need a PC running in the background.
 2. Open it on your phone and allow installing from this source when Android asks.
 3. Requires **Android 10 or newer**.
 
+### Install warnings
+
+Android may warn you when you install the APK. LedFx Mobile is distributed here on GitHub, not through
+Google Play, so your phone may not have seen it before.
+
+- **"File might be harmful"** (when downloading): browsers show this for APK files.
+- **"Install unknown apps"**: allow it for the browser or file manager you're opening the APK with.
+- **Play Protect "App scan recommended"**: you can send the app to Google for a scan and then install it.
+
+**Check that the APK is genuine.** Releases are signed with this certificate:
+
+```
+SHA-256: a9476072bbd4e9014df8734f130bf79c90d5224447329b21af243c72cce4ae7a
+```
+
+To check a downloaded file, run `apksigner verify --print-certs LedFxMobile-*.apk` (part of the Android
+SDK build tools). If the fingerprint is different, don't install it.
+
+**What the app asks for, and why:**
+
+| Permission | Used for |
+|---|---|
+| Microphone, screen/audio capture | Making effects react to music |
+| Display over other apps | The optional floating controls |
+| Install unknown apps | The optional in-app updater |
+| Precise location | Only **Find nearby Wi-Fi**; Android ties Wi-Fi names to location |
+
 ## Quick start
 
-1. Open the app and tap **Start**, then allow the **microphone** and **notification** permissions.
+1. Open the app and tap **Start**, pick **Phone audio** or **Microphone**, then allow what Android asks for.
+   While it runs, the Lights tab shows which one is in use, with a **Change** button.
    The engine is off when you open the app; it runs only after you tap **Start**.
 2. On the **Lights** tab, add a device to get started.
 3. Tap **Add device** to find WLED controllers on the same Wi‑Fi, or enter an IP address.
@@ -60,8 +88,8 @@ presets to the phone, so you don't need a PC running in the background.
    **Find nearby Wi-Fi** lists the names in range if you don't remember the light's (needs Location).
 4. Tap a device to pick an **effect**, try its **presets**, choose **colours**, and adjust its
    **settings**.
-5. On the **Audio** tab, choose **Microphone** or **Phone audio**. Phone audio reacts to music
-   playing on the phone; Android asks once for permission.
+5. **Phone audio** reacts to music playing on the phone; Android asks for permission each time you start.
+   The **Audio** tab shows the live spectrum and sets the sensitivity.
 
 > Some apps block audio capture, for example certain DRM-protected streaming apps. Use the
 > microphone for those.

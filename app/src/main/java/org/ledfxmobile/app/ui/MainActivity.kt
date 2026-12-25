@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.ledfxmobile.app.audio.AudioSourceType
 import org.ledfxmobile.app.engine.LightEngine
 import org.ledfxmobile.app.overlay.AppVisibility
 import org.ledfxmobile.app.service.CaptureConsentActivity
@@ -53,7 +54,7 @@ class MainActivity : ComponentActivity() {
 
     private val permissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            EngineService.start(this)
+            startEngine()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,7 +63,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             LedTheme {
                 AppRoot(
-                    onStart = { startWithPermissions() },
+                    onStart = { source ->
+                        LightEngine.setAudioSource(source)
+                        startWithPermissions()
+                    },
                     onStop = { EngineService.stop(this) },
                     onRequestPhoneAudio = {
                         startActivity(Intent(this, CaptureConsentActivity::class.java))
@@ -87,13 +91,32 @@ class MainActivity : ComponentActivity() {
             add(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         }.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
-        if (needed.isEmpty()) EngineService.start(this) else permissions.launch(needed.toTypedArray())
+        if (needed.isEmpty()) startEngine() else permissions.launch(needed.toTypedArray())
+    }
+
+    /**
+     * Phone audio also needs Android's capture dialog, which starts the engine once allowed.
+     * Without the microphone permission neither source works, so just start and show why.
+     */
+    private fun startEngine() {
+        val canRecord = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (canRecord && LightEngine.audioSource.value == AudioSourceType.PHONE_AUDIO &&
+            LightEngine.projection == null
+        ) {
+            startActivity(Intent(this, CaptureConsentActivity::class.java))
+        } else {
+            EngineService.start(this)
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio: () -> Unit) {
+private fun AppRoot(onStart: (AudioSourceType) -> Unit, onStop: () -> Unit, onRequestPhoneAudio: () -> Unit) {
+    // Every Start asks what to listen to.
+    var askSource by rememberSaveable { mutableStateOf(false) }
+    val start: () -> Unit = { askSource = true }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var openDeviceId by rememberSaveable { mutableStateOf<String?>(null) }
     var openWledId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -122,7 +145,7 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
                 actions = {
                     IconButton(onClick = { showUpdate = true }) { Icon(Icons.Rounded.SystemUpdate, "Software update") }
                     FilledTonalButton(
-                        onClick = if (running) onStop else onStart,
+                        onClick = if (running) onStop else start,
                         modifier = Modifier.padding(end = 8.dp),
                     ) {
                         Icon(
@@ -163,10 +186,11 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
             0 -> DevicesScreen(
                 padding = padding,
                 running = running,
-                onStart = onStart,
+                onStart = start,
                 onOpen = { openDeviceId = it },
                 onOpenWled = { openWledId = it },
                 onOpenUpdate = { showUpdate = true },
+                onChangeSource = { askSource = true },
             )
             else -> AudioScreen(padding = padding, onRequestPhoneAudio = onRequestPhoneAudio)
         }
@@ -174,4 +198,13 @@ private fun AppRoot(onStart: () -> Unit, onStop: () -> Unit, onRequestPhoneAudio
 
     if (showAdd) AddDeviceSheet(onDismiss = { showAdd = false })
     if (showUpdate) UpdateDialog(onDismiss = { showUpdate = false })
+    if (askSource) {
+        StartDialog(
+            onPick = { picked ->
+                askSource = false
+                onStart(picked)
+            },
+            onDismiss = { askSource = false },
+        )
+    }
 }

@@ -16,19 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
@@ -54,7 +46,6 @@ import org.ledfxmobile.app.audio.AudioSourceType
 import org.ledfxmobile.app.effects.Palettes
 import org.ledfxmobile.app.engine.LightEngine
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioScreen(padding: PaddingValues, onRequestPhoneAudio: () -> Unit) {
     val source by LightEngine.audioSource.collectAsStateWithLifecycle()
@@ -71,32 +62,6 @@ fun AudioScreen(padding: PaddingValues, onRequestPhoneAudio: () -> Unit) {
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp)
     ) {
-        SectionTitle("Listen to")
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SegmentedButton(
-                selected = source == AudioSourceType.MICROPHONE,
-                onClick = { LightEngine.setAudioSource(AudioSourceType.MICROPHONE) },
-                shape = SegmentedButtonDefaults.itemShape(0, 2),
-                icon = { Icon(Icons.Rounded.Mic, null) },
-            ) { Text("Microphone") }
-            SegmentedButton(
-                selected = source == AudioSourceType.PHONE_AUDIO,
-                onClick = {
-                    LightEngine.setAudioSource(AudioSourceType.PHONE_AUDIO)
-                    if (LightEngine.projection == null) onRequestPhoneAudio()
-                },
-                shape = SegmentedButtonDefaults.itemShape(1, 2),
-                icon = { Icon(Icons.Rounded.MusicNote, null) },
-            ) { Text("Phone audio") }
-        }
-        Text(
-            if (source == AudioSourceType.MICROPHONE) "Reacts to sound in the room."
-            else "Reacts to music playing on this phone (Spotify, YouTube, …). Some apps block this.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-
         val p = problem
         if (running && p != null) {
             Card(
