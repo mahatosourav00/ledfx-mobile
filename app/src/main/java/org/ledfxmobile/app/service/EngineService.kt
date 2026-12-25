@@ -77,6 +77,7 @@ class EngineService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                LightEngine.startOnOpen = false
                 overlay?.release()
                 overlay = null
                 LightEngine.stop()
@@ -86,10 +87,12 @@ class EngineService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_CONSENT -> {
+                LightEngine.startOnOpen = true
                 handleConsent(intent)
                 LightEngine.start()
             }
             else -> {
+                LightEngine.startOnOpen = true
                 goForeground()
                 acquireLocks()
                 LightEngine.start()

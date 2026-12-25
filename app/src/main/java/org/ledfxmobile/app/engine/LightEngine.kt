@@ -97,6 +97,14 @@ object LightEngine {
 
     // ---------------------------------------------------------------- lifecycle
 
+    /**
+     * Whether opening the app should start the engine: false until the user first taps Start,
+     * false again after they tap Stop.
+     */
+    var startOnOpen: Boolean
+        get() = prefs.getBoolean("startOnOpen", false)
+        set(value) { prefs.edit().putBoolean("startOnOpen", value).apply() }
+
     @Synchronized
     fun start() {
         if (loopRunning) return

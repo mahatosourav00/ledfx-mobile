@@ -50,7 +50,8 @@ presets to the phone, so you don't need a PC running in the background.
 
 ## Quick start
 
-1. Open the app and allow the **microphone** and **notification** permissions.
+1. Open the app and tap **Start**, then allow the **microphone** and **notification** permissions.
+   The engine is off the first time; later launches follow your last Start or Stop.
 2. On the **Lights** tab, add a device to get started.
 3. Tap **Add device** to find WLED controllers on the same Wi‑Fi, or enter an IP address.
 4. Tap a device to pick an **effect**, try its **presets**, choose **colours**, and adjust its

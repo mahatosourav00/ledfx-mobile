@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             LedTheme {
                 AppRoot(
-                    onStart = { EngineService.start(this) },
+                    onStart = { startWithPermissions() },
                     onStop = { EngineService.stop(this) },
                     onRequestPhoneAudio = {
                         startActivity(Intent(this, CaptureConsentActivity::class.java))
@@ -70,7 +70,8 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-        if (savedInstanceState == null) startWithPermissions()
+        // Off on first launch; afterwards follows the user's last Start/Stop.
+        if (savedInstanceState == null && LightEngine.startOnOpen) startWithPermissions()
     }
 
     override fun onStart() {
