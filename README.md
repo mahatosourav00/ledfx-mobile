@@ -89,7 +89,9 @@ SDK build tools). If the fingerprint is different, don't install it.
 4. Tap a device to pick an **effect**, try its **presets**, choose **colours**, and adjust its
    **settings**.
 5. **Phone audio** reacts to music playing on the phone; Android asks for permission each time you start.
-   The **Audio** tab shows the live spectrum and sets the sensitivity.
+   The **Audio** tab shows the live spectrum. **Reactivity** sets how punchy the lights are, and
+   **Advanced** holds the level below which sound counts as silence. With the
+   microphone, turn on **Manual sensitivity** if background noise makes the lights react.
 
 > Some apps block audio capture, for example certain DRM-protected streaming apps. Use the
 > microphone for those.

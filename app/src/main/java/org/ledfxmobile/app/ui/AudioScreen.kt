@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -51,7 +52,11 @@ fun AudioScreen(padding: PaddingValues, onRequestPhoneAudio: () -> Unit) {
     val source by LightEngine.audioSource.collectAsStateWithLifecycle()
     val audio by LightEngine.audio.collectAsStateWithLifecycle()
     val problem by LightEngine.audioProblem.collectAsStateWithLifecycle()
+    val reactivity by LightEngine.reactivity.collectAsStateWithLifecycle()
+    val silence by LightEngine.silenceThreshold.collectAsStateWithLifecycle()
+    val manual by LightEngine.manualGain.collectAsStateWithLifecycle()
     val sensitivity by LightEngine.sensitivity.collectAsStateWithLifecycle()
+    var advanced by rememberSaveable { mutableStateOf(false) }
     val running by LightEngine.running.collectAsStateWithLifecycle()
 
     Column(
@@ -111,13 +116,43 @@ fun AudioScreen(padding: PaddingValues, onRequestPhoneAudio: () -> Unit) {
             }
         }
 
-        SectionTitle("Sensitivity")
-        LabeledSlider("How strongly lights react", sensitivity) { LightEngine.setSensitivity(it) }
+        SectionTitle("Reactivity")
+        LabeledSlider("How punchy the lights are", reactivity) { LightEngine.setReactivity(it) }
         Text(
-            "Raise it for quiet rooms or low phone volume; lower it if everything stays maxed out.",
+            "Lower is fuller and softer; higher is darker between hits and catches more beats.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Manual sensitivity")
+                Text(
+                    "Stops background noise being boosted. Helps with the microphone.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = manual, onCheckedChange = { LightEngine.setManualGain(it) })
+        }
+        if (manual) {
+            LabeledSlider("Sensitivity", sensitivity) { LightEngine.setSensitivity(it) }
+            Text(
+                "Lower it until only the music lights up; raise it if the music looks too dim.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "Hide advanced" else "Advanced") }
+        if (advanced) {
+            LabeledSlider("Ignore sounds quieter than", silence) { LightEngine.setSilenceThreshold(it) }
+            Text(
+                "Raise it if the lights move with no music; lower it if they stay still during quiet music.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         FloatingControlsSetting()
     }

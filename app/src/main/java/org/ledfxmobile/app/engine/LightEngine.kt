@@ -56,6 +56,12 @@ object LightEngine {
     private val _audioSource = MutableStateFlow(AudioSourceType.MICROPHONE)
     val audioSource: StateFlow<AudioSourceType> = _audioSource
 
+    private val _reactivity = MutableStateFlow(0.5f)
+    val reactivity: StateFlow<Float> = _reactivity
+    private val _silenceThreshold = MutableStateFlow(AudioAnalyzer.DEFAULT_SILENCE)
+    val silenceThreshold: StateFlow<Float> = _silenceThreshold
+    private val _manualGain = MutableStateFlow(false)
+    val manualGain: StateFlow<Boolean> = _manualGain
     private val _sensitivity = MutableStateFlow(0.5f)
     val sensitivity: StateFlow<Float> = _sensitivity
 
@@ -131,8 +137,23 @@ object LightEngine {
         if (loopRunning) restartCapture()
     }
 
+    fun setReactivity(value: Float) {
+        _reactivity.value = value.coerceIn(0f, 1f)
+        save()
+    }
+
+    fun setManualGain(on: Boolean) {
+        _manualGain.value = on
+        save()
+    }
+
     fun setSensitivity(value: Float) {
         _sensitivity.value = value.coerceIn(0f, 1f)
+        save()
+    }
+
+    fun setSilenceThreshold(value: Float) {
+        _silenceThreshold.value = value.coerceIn(0f, 1f)
         save()
     }
 
@@ -266,6 +287,9 @@ object LightEngine {
         try {
             while (loopRunning) {
                 val now = System.nanoTime()
+                analyzer.reactivity = _reactivity.value
+                analyzer.silenceThreshold = _silenceThreshold.value
+                analyzer.manualGain = _manualGain.value
                 analyzer.sensitivity = _sensitivity.value
                 val audio = analyzer.analyze(now)
                 _audio.value = audio
@@ -405,7 +429,10 @@ object LightEngine {
         _audioSource.value = runCatching {
             AudioSourceType.valueOf(prefs.getString("audioSource", "MICROPHONE")!!)
         }.getOrDefault(AudioSourceType.MICROPHONE)
-        _sensitivity.value = prefs.getFloat("sensitivity", 0.5f)
+        _reactivity.value = prefs.getFloat("sensitivity", 0.5f)
+        _silenceThreshold.value = prefs.getFloat("silenceThreshold", AudioAnalyzer.DEFAULT_SILENCE)
+        _manualGain.value = prefs.getBoolean("manualGain", false)
+        _sensitivity.value = prefs.getFloat("manualSensitivity", 0.5f)
         _masterBrightness.value = prefs.getFloat("masterBrightness", 1f)
         _userPresets.value = runCatching {
             val arr = JSONArray(prefs.getString("presets", "[]"))
@@ -421,7 +448,10 @@ object LightEngine {
         prefs.edit()
             .putString("devices", arr.toString())
             .putString("audioSource", _audioSource.value.name)
-            .putFloat("sensitivity", _sensitivity.value)
+            .putFloat("sensitivity", _reactivity.value)
+            .putFloat("silenceThreshold", _silenceThreshold.value)
+            .putBoolean("manualGain", _manualGain.value)
+            .putFloat("manualSensitivity", _sensitivity.value)
             .putFloat("masterBrightness", _masterBrightness.value)
             .putString("presets", presets.toString())
             .apply()

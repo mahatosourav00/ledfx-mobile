@@ -52,6 +52,32 @@ class EngineLogicTest {
     }
 
     @Test
+    fun silenceThresholdMutesQuietSound() {
+        val quiet: (Int) -> Float = { 0.01f * sin(2 * PI * 80 * it / rate).toFloat() } // about -43 dBFS
+        assertTrue(!run(AudioAnalyzer(), 1.0, quiet).last().silent)
+        val strict = AudioAnalyzer().apply { silenceThreshold = 0.9f }
+        assertTrue(run(strict, 1.0, quiet).last().silent)
+    }
+
+    @Test
+    fun higherReactivityDarkensQuieterBands() {
+        fun total(value: Float) = run(AudioAnalyzer().apply { reactivity = value }, 1.0) {
+            (0.5 * sin(2 * PI * 80 * it / rate) + 0.05 * sin(2 * PI * 2000 * it / rate)).toFloat()
+        }.last().bands.sum()
+        assertTrue(total(1f) < total(0f))
+    }
+
+    @Test
+    fun manualSensitivityDoesNotBoostFaintSound() {
+        val faint: (Int) -> Float = { 0.01f * sin(2 * PI * 80 * it / rate).toFloat() }
+        val auto = run(AudioAnalyzer(), 1.0, faint).last()
+        val low = run(AudioAnalyzer().apply { manualGain = true; sensitivity = 0.1f }, 1.0, faint).last()
+        val high = run(AudioAnalyzer().apply { manualGain = true; sensitivity = 1f }, 1.0, faint).last()
+        assertTrue("low ${low.lows} < auto ${auto.lows}", low.lows < auto.lows * 0.5f)
+        assertTrue("high ${high.lows} > low ${low.lows}", high.lows > low.lows)
+    }
+
+    @Test
     fun silenceIsDark() {
         val f = run(AudioAnalyzer(), 1.0) { 0f }.last()
         assertTrue(f.silent)

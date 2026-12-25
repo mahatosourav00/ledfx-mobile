@@ -33,7 +33,7 @@ internal class Energy : Effect() {
         val additive = p.s("mixing_mode") == "additive"
         target.clear()
         for (k in 0..2) {
-            val idx = (mult * n * m[k] * 1.6f).toInt()
+            val idx = (mult * n * m[k]).toInt()
             target.fill(0, idx, colors[k], additive = additive && k > 0)
         }
         val sens = p.f("sensitivity")
